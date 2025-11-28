@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Éditer - {{ template.name }} - FormPDF{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="container">
+        <h1>📋 FormPDF Admin</h1>
+        <div>
+            <a href="{{ url_for('admin.index') }}">Formulaires</a>
+            <a href="{{ url_for('admin.logout') }}">Déconnexion</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('admin.index') }}" style="color: #3498db; text-decoration: none; margin-bottom: 1rem; display: inline-block;">← Retour</a>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <h2>{{ template.name }}</h2>
+    <div>
+        {% if template.published %}
+            <a href="{{ url_for('public.form', template_id=template.id) }}" class="btn btn-success" target="_blank">Voir le formulaire</a>
+            <form method="POST" action="{{ url_for('admin.unpublish_template', template_id=template.id) }}" style="display: inline;">
+                <button type="submit" class="btn btn-secondary">Dépublier</button>
+            </form>
+        {% else %}
+            <form method="POST" action="{{ url_for('admin.publish_template', template_id=template.id) }}" style="display: inline;">
+                <button type="submit" class="btn btn-success">Publier</button>
+            </form>
+        {% endif %}
+        
+        <form method="POST" action="{{ url_for('admin.delete_template', template_id=template.id) }}" style="display: inline;" onsubmit="return confirm('Supprimer ce formulaire et toutes ses soumissions ?');">
+            <button type="submit" class="btn btn-danger">Supprimer</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3>Champs du formulaire ({{ fields|length }})</h3>
+        <button onclick="saveFields()" class="btn btn-success">Enregistrer les modifications</button>
+    </div>
+    
+    <div id="save-status" style="margin-bottom: 1rem;"></div>
+    
+    <table id="fields-table">
+        <thead>
+            <tr>
+                <th>Nom PDF</th>
+                <th>Label</th>
+                <th>Type</th>
+                <th>Requis</th>
+                <th>Options (séparées par |)</th>
+                {% if ai_enabled %}
+                <th>IA</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for field in fields %}
+            <tr data-field-id="{{ field.id }}">
+                <td style="font-family: monospace; font-size: 0.85rem;">{{ field.pdf_name }}</td>
+                <td>
+                    <input type="text" class="field-label" value="{{ field.label }}" style="width: 100%;">
+                </td>
+                <td>
+                    <select class="field-type" style="width: 100%;">
+                        <option value="text" {% if field.field_type == 'text' %}selected{% endif %}>Texte</option>
+                        <option value="number" {% if field.field_type == 'number' %}selected{% endif %}>Nombre</option>
+                        <option value="email" {% if field.field_type == 'email' %}selected{% endif %}>Email</option>
+                        <option value="date" {% if field.field_type == 'date' %}selected{% endif %}>Date</option>
+                        <option value="checkbox" {% if field.field_type == 'checkbox' %}selected{% endif %}>Case à cocher</option>
+                        <option value="radio" {% if field.field_type == 'radio' %}selected{% endif %}>Radio</option>
+                        <option value="select" {% if field.field_type == 'select' %}selected{% endif %}>Select</option>
+                    </select>
+                </td>
+                <td style="text-align: center;">
+                    <input type="checkbox" class="field-required" {% if field.required %}checked{% endif %}>
+                </td>
+                <td>
+                    <input type="text" class="field-options" value="{{ field.get_options()|join('|') }}" style="width: 100%;" placeholder="Option1|Option2|Option3">
+                </td>
+                {% if ai_enabled %}
+                <td>
+                    <button onclick="suggestField('{{ field.pdf_name }}', {{ field.id }})" class="btn btn-small btn-secondary">✨</button>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function saveFields() {
+    const rows = document.querySelectorAll('#fields-table tbody tr');
+    const fields = [];
+    
+    rows.forEach(row => {
+        fields.push({
+            id: row.dataset.fieldId,
+            label: row.querySelector('.field-label').value,
+            type: row.querySelector('.field-type').value,
+            required: row.querySelector('.field-required').checked,
+            options: row.querySelector('.field-options').value
+        });
+    });
+    
+    fetch('{{ url_for("admin.update_fields", template_id=template.id) }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ fields: fields })
+    })
+    .then(response => response.json())
+    .then(data => {
+        const status = document.getElementById('save-status');
+        if (data.success) {
+            status.innerHTML = '<div class="alert alert-success">✓ Modifications enregistrées</div>';
+            setTimeout(() => status.innerHTML = '', 3000);
+        } else {
+            status.innerHTML = '<div class="alert alert-danger">Erreur: ' + data.error + '</div>';
+        }
+    })
+    .catch(error => {
+        const status = document.getElementById('save-status');
+        status.innerHTML = '<div class="alert alert-danger">Erreur de connexion</div>';
+    });
+}
+
+{% if ai_enabled %}
+function suggestField(fieldName, fieldId) {
+    const row = document.querySelector(`tr[data-field-id="${fieldId}"]`);
+    const currentType = row.querySelector('.field-type').value;
+    
+    fetch('{{ url_for("admin.ai_suggest") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            field_name: fieldName,
+            field_type: currentType
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success && data.suggestion) {
+            const suggestion = data.suggestion;
+            if (suggestion.label) {
+                row.querySelector('.field-label').value = suggestion.label;
+            }
+            if (suggestion.required !== undefined) {
+                row.querySelector('.field-required').checked = suggestion.required;
+            }
+            
+            const status = document.getElementById('save-status');
+            status.innerHTML = '<div class="alert alert-info">✨ Suggestion IA appliquée. N\'oubliez pas d\'enregistrer !</div>';
+            setTimeout(() => status.innerHTML = '', 5000);
+        }
+    })
+    .catch(error => {
+        console.error('Erreur IA:', error);
+    });
+}
+{% endif %}
+</script>
+{% endblock %}
+

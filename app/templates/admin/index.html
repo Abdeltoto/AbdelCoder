@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Admin - FormPDF{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="container">
+        <h1>📋 FormPDF Admin</h1>
+        <div>
+            <a href="{{ url_for('admin.index') }}">Formulaires</a>
+            <a href="{{ url_for('admin.logout') }}">Déconnexion</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h2>Mes formulaires</h2>
+    <a href="{{ url_for('admin.new_template') }}" class="btn btn-success">+ Nouveau formulaire</a>
+</div>
+
+{% if templates %}
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Champs</th>
+                <th>Soumissions</th>
+                <th>Statut</th>
+                <th>Date création</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for template in templates %}
+            <tr>
+                <td><strong>{{ template.name }}</strong></td>
+                <td>{{ template.fields|length }} champs</td>
+                <td>{{ template.submissions|length }}</td>
+                <td>
+                    {% if template.published %}
+                        <span style="color: #27ae60; font-weight: bold;">✓ Publié</span>
+                    {% else %}
+                        <span style="color: #95a5a6;">Brouillon</span>
+                    {% endif %}
+                </td>
+                <td>{{ template.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td>
+                    <a href="{{ url_for('admin.edit_template', template_id=template.id) }}" class="btn btn-small">Éditer</a>
+                    <a href="{{ url_for('admin.view_submissions', template_id=template.id) }}" class="btn btn-small btn-secondary">Soumissions</a>
+                    {% if template.published %}
+                        <a href="{{ url_for('public.form', template_id=template.id) }}" class="btn btn-small btn-success" target="_blank">Voir</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card" style="text-align: center; padding: 3rem;">
+    <h3 style="color: #95a5a6; margin-bottom: 1rem;">Aucun formulaire</h3>
+    <p style="color: #7f8c8d; margin-bottom: 2rem;">Commencez par importer un PDF avec des champs AcroForm</p>
+    <a href="{{ url_for('admin.new_template') }}" class="btn btn-success">+ Créer mon premier formulaire</a>
+</div>
+{% endif %}
+{% endblock %}
+

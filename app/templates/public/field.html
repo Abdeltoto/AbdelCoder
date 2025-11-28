@@ -1,0 +1,50 @@
+<div class="form-group">
+    <label for="field_{{ field.id }}">
+        {{ field.label }}
+        {% if field.required %}<span style="color: #e74c3c;">*</span>{% endif %}
+    </label>
+    
+    {% if field.field_type == 'text' %}
+        <input type="text" id="field_{{ field.id }}" name="{{ field.pdf_name }}" {% if field.required %}required{% endif %}>
+    
+    {% elif field.field_type == 'number' %}
+        <input type="number" id="field_{{ field.id }}" name="{{ field.pdf_name }}" {% if field.required %}required{% endif %}>
+    
+    {% elif field.field_type == 'email' %}
+        <input type="email" id="field_{{ field.id }}" name="{{ field.pdf_name }}" {% if field.required %}required{% endif %}>
+    
+    {% elif field.field_type == 'date' %}
+        <input type="date" id="field_{{ field.id }}" name="{{ field.pdf_name }}" {% if field.required %}required{% endif %}>
+    
+    {% elif field.field_type == 'checkbox' %}
+        <div style="display: flex; align-items: center;">
+            <input type="checkbox" id="field_{{ field.id }}" name="{{ field.pdf_name }}" value="true" style="width: auto; margin-right: 0.5rem;" {% if field.required %}required{% endif %}>
+            <label for="field_{{ field.id }}" style="margin: 0;">Oui</label>
+        </div>
+    
+    {% elif field.field_type == 'radio' %}
+        {% set options = field.get_options() %}
+        {% if options %}
+            {% for option in options %}
+            <div style="margin-bottom: 0.5rem;">
+                <input type="radio" id="field_{{ field.id }}_{{ loop.index }}" name="{{ field.pdf_name }}" value="{{ option }}" {% if field.required and loop.first %}required{% endif %} style="width: auto; margin-right: 0.5rem;">
+                <label for="field_{{ field.id }}_{{ loop.index }}" style="display: inline; font-weight: normal;">{{ option }}</label>
+            </div>
+            {% endfor %}
+        {% else %}
+            <input type="text" id="field_{{ field.id }}" name="{{ field.pdf_name }}" {% if field.required %}required{% endif %} placeholder="Aucune option définie">
+        {% endif %}
+    
+    {% elif field.field_type == 'select' %}
+        <select id="field_{{ field.id }}" name="{{ field.pdf_name }}" {% if field.required %}required{% endif %}>
+            <option value="">-- Sélectionner --</option>
+            {% for option in field.get_options() %}
+            <option value="{{ option }}">{{ option }}</option>
+            {% endfor %}
+        </select>
+    
+    {% else %}
+        <input type="text" id="field_{{ field.id }}" name="{{ field.pdf_name }}" {% if field.required %}required{% endif %}>
+    {% endif %}
+</div>
+

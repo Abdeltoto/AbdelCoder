@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Soumissions - {{ template.name }} - FormPDF{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="container">
+        <h1>📋 FormPDF Admin</h1>
+        <div>
+            <a href="{{ url_for('admin.index') }}">Formulaires</a>
+            <a href="{{ url_for('admin.logout') }}">Déconnexion</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('admin.edit_template', template_id=template.id) }}" style="color: #3498db; text-decoration: none; margin-bottom: 1rem; display: inline-block;">← Retour au formulaire</a>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <h2>Soumissions - {{ template.name }}</h2>
+    <div>
+        {% if submissions %}
+        <a href="{{ url_for('admin.export_submissions', template_id=template.id, format='json') }}" class="btn btn-secondary">Export JSON</a>
+        <a href="{{ url_for('admin.export_submissions', template_id=template.id, format='csv') }}" class="btn btn-secondary">Export CSV</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if submissions %}
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Date</th>
+                <th>IP</th>
+                {% for field in fields[:5] %}
+                <th>{{ field.label }}</th>
+                {% endfor %}
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for submission in submissions %}
+            <tr>
+                <td>{{ submission.id }}</td>
+                <td>{{ submission.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td style="font-family: monospace; font-size: 0.85rem;">{{ submission.ip_address or 'N/A' }}</td>
+                {% for field in fields[:5] %}
+                <td>
+                    {% set value = submission.get_data().get(field.pdf_name, '') %}
+                    {% if value is string %}
+                        {{ value[:30] }}{% if value|length > 30 %}...{% endif %}
+                    {% elif value is iterable and value is not string %}
+                        {{ value|join(', ') }}
+                    {% else %}
+                        {{ value }}
+                    {% endif %}
+                </td>
+                {% endfor %}
+                <td>
+                    {% if submission.pdf_path %}
+                    <a href="{{ url_for('public.download_pdf', template_id=template.id, submission_id=submission.id) }}" class="btn btn-small">Télécharger PDF</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div style="margin-top: 1rem; color: #7f8c8d; font-size: 0.9rem;">
+        Total : {{ submissions|length }} soumission(s)
+    </div>
+</div>
+{% else %}
+<div class="card" style="text-align: center; padding: 3rem;">
+    <h3 style="color: #95a5a6;">Aucune soumission</h3>
+    <p style="color: #7f8c8d; margin-top: 1rem;">Les soumissions apparaîtront ici une fois le formulaire publié et rempli.</p>
+</div>
+{% endif %}
+{% endblock %}
+

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Nouveau formulaire - FormPDF{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="container">
+        <h1>📋 FormPDF Admin</h1>
+        <div>
+            <a href="{{ url_for('admin.index') }}">Formulaires</a>
+            <a href="{{ url_for('admin.logout') }}">Déconnexion</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('admin.index') }}" style="color: #3498db; text-decoration: none; margin-bottom: 1rem; display: inline-block;">← Retour</a>
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <h2 style="margin-bottom: 1.5rem;">Importer un PDF</h2>
+    
+    <div style="background: #e8f4f8; padding: 1rem; border-radius: 4px; margin-bottom: 1.5rem;">
+        <strong>ℹ️ Information</strong>
+        <p style="margin-top: 0.5rem; font-size: 0.9rem;">
+            Le PDF doit contenir des champs AcroForm (formulaire PDF interactif).
+            Taille maximale : 20 Mo. Maximum 150 champs.
+        </p>
+    </div>
+    
+    <form method="POST" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.name.label }}
+            {{ form.name(placeholder="Ex: Demande de congés") }}
+            {% if form.name.errors %}
+                {% for error in form.name.errors %}
+                    <div class="error">{{ error }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.pdf_file.label }}
+            {{ form.pdf_file() }}
+            {% if form.pdf_file.errors %}
+                {% for error in form.pdf_file.errors %}
+                    <div class="error">{{ error }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        
+        <button type="submit" class="btn btn-success" style="width: 100%;">{{ form.submit.label.text }}</button>
+    </form>
+</div>
+{% endblock %}
+

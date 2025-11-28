@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}FormPDF{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="container">
+        <h1>📋 FormPDF</h1>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 100px auto; text-align: center;">
+    <h1 style="font-size: 3rem; margin-bottom: 1rem; color: #2c3e50;">Formulaires PDF intelligents</h1>
+    <p style="font-size: 1.3rem; color: #7f8c8d; margin-bottom: 3rem;">
+        Transformez vos PDF AcroForm en formulaires web modernes
+    </p>
+    
+    <div style="background: white; padding: 3rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <h3 style="margin-bottom: 1rem;">Accès formulaire</h3>
+        <p style="color: #7f8c8d; margin-bottom: 2rem;">
+            Si vous avez reçu un lien vers un formulaire, utilisez-le pour accéder directement au formulaire.
+        </p>
+        
+        <a href="{{ url_for('admin.login') }}" class="btn btn-success" style="font-size: 1.1rem; padding: 0.8rem 2rem;">
+            Accès Administration
+        </a>
+    </div>
+</div>
+{% endblock %}
+
